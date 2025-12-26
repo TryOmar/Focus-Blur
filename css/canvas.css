@@ -6,9 +6,9 @@
 .canvas-container {
     flex: 1;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--spacing-md);
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: var(--spacing-lg);
     background: var(--bg-primary);
     overflow: auto;
     position: relative;
@@ -16,10 +16,16 @@
     min-width: 0;
 }
 
+/* Center content when not zoomed/scrolling */
+.canvas-container:not(.scrolling) {
+    align-items: center;
+    justify-content: center;
+}
+
 /* Subtle grid pattern background */
 .canvas-container::before {
     content: '';
-    position: absolute;
+    position: fixed;
     inset: 0;
     background-image:
         radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.03) 1px, transparent 0);
@@ -30,7 +36,7 @@
 /* Ambient glow effects */
 .canvas-container::after {
     content: '';
-    position: absolute;
+    position: fixed;
     top: 50%;
     left: 50%;
     width: 600px;
@@ -43,11 +49,12 @@
 
 .canvas-wrapper {
     position: relative;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-xl);
     overflow: visible;
+    flex-shrink: 0;
     z-index: 1;
 }
 
@@ -70,14 +77,15 @@
     background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
     border: 2px dashed rgba(99, 102, 241, 0.3);
     border-radius: var(--radius-xl);
-    width: calc(100vw - 360px);
-    height: calc(100vh - 160px);
-    max-width: 1200px;
-    max-height: 800px;
+    width: calc(100vw - 80px);
+    height: calc(100vh - 200px);
+    max-width: 1400px;
+    max-height: 900px;
     min-width: 400px;
     min-height: 300px;
     transition: all var(--transition-normal);
     overflow: hidden;
+    cursor: pointer;
 }
 
 /* Inner glow effect */
@@ -218,7 +226,8 @@
 
 /* Show canvases when image is loaded */
 .canvas-wrapper.has-image #mainCanvas,
-.canvas-wrapper.has-image #selectionCanvas {
+.canvas-wrapper.has-image #selectionCanvas,
+.canvas-wrapper.has-image #drawingCanvas {
     display: block;
 }
 
@@ -238,6 +247,20 @@
     cursor: crosshair;
 }
 
+#drawingCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* Enable drawing canvas pointer events when drawing tools active */
+.canvas-wrapper[data-tool="brush"] #drawingCanvas,
+.canvas-wrapper[data-tool="text"] #drawingCanvas {
+    pointer-events: auto;
+}
+
 /* Canvas States */
 .canvas-wrapper.has-image .placeholder {
     display: none;
@@ -247,6 +270,23 @@
 .canvas-wrapper[data-tool="circle"] #selectionCanvas,
 .canvas-wrapper[data-tool="rectangle"] #selectionCanvas {
     cursor: crosshair;
+}
+
+/* Cursor/Move tool */
+.canvas-wrapper[data-tool="cursor"] #selectionCanvas,
+.canvas-wrapper[data-tool="cursor"] #drawingCanvas {
+    pointer-events: auto;
+    cursor: default;
+}
+
+/* Brush cursor */
+.canvas-wrapper[data-tool="brush"] #drawingCanvas {
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="%23ffffff" stroke="%236366f1" stroke-width="1"><circle cx="12" cy="12" r="5"/></svg>') 12 12, crosshair;
+}
+
+/* Text cursor */
+.canvas-wrapper[data-tool="text"] #drawingCanvas {
+    cursor: text;
 }
 
 .canvas-wrapper[data-tool="freedraw"] #selectionCanvas {

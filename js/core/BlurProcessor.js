@@ -18,6 +18,8 @@ class BlurProcessor {
         this.isProcessing = false;
         this.requestId = null;
         this.tools = null;
+        this.brushTool = null;
+        this.textTool = null;
     }
 
     /**
@@ -26,6 +28,22 @@ class BlurProcessor {
      */
     setTools(tools) {
         this.tools = tools;
+    }
+
+    /**
+     * Set brush tool reference
+     * @param {BrushTool} brushTool - Brush tool instance
+     */
+    setBrushTool(brushTool) {
+        this.brushTool = brushTool;
+    }
+
+    /**
+     * Set text tool reference
+     * @param {TextTool} textTool - Text tool instance
+     */
+    setTextTool(textTool) {
+        this.textTool = textTool;
     }
 
     /**
@@ -184,31 +202,47 @@ class BlurProcessor {
         const selections = this.selectionManager.getSelections();
         const { canvas, ctx } = CanvasUtils.createOffscreenCanvas(fullWidth, fullHeight);
 
+        // Draw base image (with blur if selections exist)
         if (!selections || selections.length === 0) {
             ctx.drawImage(img, 0, 0, fullWidth, fullHeight);
-            return canvas;
+        } else {
+            // Draw blurred version
+            ctx.save();
+            ctx.filter = `blur(${this.blurRadius * scale}px)`;
+            ctx.drawImage(img, 0, 0, fullWidth, fullHeight);
+            ctx.restore();
+
+            // Create scaled selections for full resolution
+            ctx.save();
+            ctx.beginPath();
+            selections.forEach(sel => {
+                const tool = this.tools ? this.tools[sel.type] : null;
+                if (tool) {
+                    const scaledSelection = tool.scaleSelection(sel, scale);
+                    tool.createClipPath(ctx, scaledSelection);
+                }
+            });
+            ctx.clip();
+            ctx.filter = 'none';
+            ctx.drawImage(img, 0, 0, fullWidth, fullHeight);
+            ctx.restore();
         }
 
-        // Draw blurred version
-        ctx.save();
-        ctx.filter = `blur(${this.blurRadius * scale}px)`;
-        ctx.drawImage(img, 0, 0, fullWidth, fullHeight);
-        ctx.restore();
+        // Draw brush strokes
+        if (this.brushTool) {
+            const scaledStrokes = this.brushTool.scaleStrokes(scale);
+            scaledStrokes.forEach(stroke => {
+                this.brushTool.render(ctx, stroke);
+            });
+        }
 
-        // Create scaled selections for full resolution
-        ctx.save();
-        ctx.beginPath();
-        selections.forEach(sel => {
-            const tool = this.tools ? this.tools[sel.type] : null;
-            if (tool) {
-                const scaledSelection = tool.scaleSelection(sel, scale);
-                tool.createClipPath(ctx, scaledSelection);
-            }
-        });
-        ctx.clip();
-        ctx.filter = 'none';
-        ctx.drawImage(img, 0, 0, fullWidth, fullHeight);
-        ctx.restore();
+        // Draw text overlays
+        if (this.textTool) {
+            const scaledTexts = this.textTool.scaleTexts(scale);
+            scaledTexts.forEach(text => {
+                this.textTool.render(ctx, text, false);
+            });
+        }
 
         return canvas;
     }

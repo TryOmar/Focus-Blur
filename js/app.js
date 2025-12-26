@@ -18,13 +18,14 @@ class FocusBlurApp {
         // Header elements
         this.uploadBtn = document.getElementById('uploadBtn');
         this.imageInput = document.getElementById('imageInput');
-        this.previewBtn = document.getElementById('previewBtn');
+        this.previewToggle = document.getElementById('previewToggle');
         this.copyBtn = document.getElementById('copyBtn');
         this.downloadBtn = document.getElementById('downloadBtn');
 
         // Canvas elements
         this.mainCanvas = document.getElementById('mainCanvas');
         this.selectionCanvas = document.getElementById('selectionCanvas');
+        this.drawingCanvas = document.getElementById('drawingCanvas');
         this.canvasWrapper = document.getElementById('canvasWrapper');
         this.canvasContainer = document.getElementById('canvasContainer');
         this.placeholder = document.getElementById('placeholder');
@@ -36,11 +37,34 @@ class FocusBlurApp {
         this.zoomFitBtn = document.getElementById('zoomFitBtn');
         this.zoomLevelDisplay = document.getElementById('zoomLevel');
 
-        // Tool buttons
+        // Selection tool buttons
         this.circleTool = document.getElementById('circleTool');
         this.rectangleTool = document.getElementById('rectangleTool');
         this.freeDrawTool = document.getElementById('freeDrawTool');
-        this.toolButtons = [this.circleTool, this.rectangleTool, this.freeDrawTool];
+
+        // Cursor/Move tool
+        this.cursorToolBtn = document.getElementById('cursorTool');
+
+        // Drawing tool buttons
+        this.brushToolBtn = document.getElementById('brushTool');
+        this.textToolBtn = document.getElementById('textTool');
+
+        // All tool buttons
+        this.selectionToolButtons = [this.circleTool, this.rectangleTool, this.freeDrawTool];
+        this.drawingToolButtons = [this.brushToolBtn, this.textToolBtn];
+        this.allToolButtons = [this.cursorToolBtn, ...this.selectionToolButtons, ...this.drawingToolButtons];
+
+        // Brush settings
+        this.brushSettings = document.getElementById('brushSettings');
+        this.brushSizeSlider = document.getElementById('brushSize');
+        this.brushSizeValue = document.getElementById('brushSizeValue');
+        this.brushColorPicker = document.getElementById('brushColor');
+
+        // Text settings
+        this.textSettings = document.getElementById('textSettings');
+        this.textSizeSlider = document.getElementById('textSize');
+        this.textSizeValue = document.getElementById('textSizeValue');
+        this.textColorPicker = document.getElementById('textColor');
 
         // Controls
         this.blurSlider = document.getElementById('blurSlider');
@@ -79,17 +103,119 @@ class FocusBlurApp {
      * Initialize selection tools
      */
     initializeTools() {
+        // Selection tools
         this.tools = {
             circle: new CircleTool(),
             rectangle: new RectangleTool(),
             freedraw: new FreeDrawTool()
         };
 
+        // Drawing tools
+        this.brushTool = new BrushTool();
+        this.textTool = new TextTool();
+
         // Share tools with selection manager and blur processor
         this.selectionManager.setTools(this.tools);
         this.blurProcessor.setTools(this.tools);
+        this.blurProcessor.setBrushTool(this.brushTool);
+        this.blurProcessor.setTextTool(this.textTool);
 
         this.currentToolName = null;
+        this.currentToolType = null; // 'selection', 'brush', or 'text'
+
+        // Unified history for undo/redo
+        this.undoStack = [];
+        this.redoStack = [];
+        this.maxHistorySize = 50;
+    }
+
+    /**
+     * Save current state to undo stack
+     * @param {string} actionType - Type of action ('selection', 'brush', 'text')
+     */
+    saveToHistory(actionType) {
+        const state = {
+            type: actionType,
+            selections: JSON.parse(JSON.stringify(this.selectionManager.getSelections())),
+            brushStrokes: JSON.parse(JSON.stringify(this.brushTool.getStrokes())),
+            texts: JSON.parse(JSON.stringify(this.textTool.getTexts()))
+        };
+
+        this.undoStack.push(state);
+        this.redoStack = []; // Clear redo stack on new action
+
+        if (this.undoStack.length > this.maxHistorySize) {
+            this.undoStack.shift();
+        }
+    }
+
+    /**
+     * Perform undo action
+     */
+    performUndo() {
+        if (this.undoStack.length === 0) {
+            this.showToast('Nothing to undo', 'info');
+            return;
+        }
+
+        // Save current state to redo stack
+        const currentState = {
+            type: 'current',
+            selections: JSON.parse(JSON.stringify(this.selectionManager.getSelections())),
+            brushStrokes: JSON.parse(JSON.stringify(this.brushTool.getStrokes())),
+            texts: JSON.parse(JSON.stringify(this.textTool.getTexts()))
+        };
+        this.redoStack.push(currentState);
+
+        // Restore previous state
+        const prevState = this.undoStack.pop();
+        this.restoreState(prevState);
+        this.showToast('Undo', 'info');
+    }
+
+    /**
+     * Perform redo action
+     */
+    performRedo() {
+        if (this.redoStack.length === 0) {
+            this.showToast('Nothing to redo', 'info');
+            return;
+        }
+
+        // Save current state to undo stack
+        const currentState = {
+            type: 'current',
+            selections: JSON.parse(JSON.stringify(this.selectionManager.getSelections())),
+            brushStrokes: JSON.parse(JSON.stringify(this.brushTool.getStrokes())),
+            texts: JSON.parse(JSON.stringify(this.textTool.getTexts()))
+        };
+        this.undoStack.push(currentState);
+
+        // Restore next state
+        const nextState = this.redoStack.pop();
+        this.restoreState(nextState);
+        this.showToast('Redo', 'info');
+    }
+
+    /**
+     * Restore state from history
+     * @param {Object} state - State to restore
+     */
+    restoreState(state) {
+        // Restore selections
+        this.selectionManager.setSelections(state.selections);
+
+        // Restore brush strokes
+        this.brushTool.strokes = state.brushStrokes;
+
+        // Restore texts
+        this.textTool.texts = state.texts;
+
+        // Re-render everything
+        this.blurProcessor.applyBlur();
+        this.renderDrawings();
+        this.selectionManager.renderAllSelections();
+        this.updateContentState();
     }
 
     /**
@@ -100,21 +226,39 @@ class FocusBlurApp {
         this.uploadBtn.addEventListener('click', () => this.imageInput.click());
         this.imageInput.addEventListener('change', (e) => this.handleFileSelect(e));
 
+        // Placeholder click to upload
+        this.placeholder.addEventListener('click', () => this.imageInput.click());
+
         // Drag and drop events
         this.canvasContainer.addEventListener('dragover', (e) => this.handleDragOver(e));
         this.canvasContainer.addEventListener('dragleave', (e) => this.handleDragLeave(e));
         this.canvasContainer.addEventListener('drop', (e) => this.handleDrop(e));
 
-        // Tool selection events
-        this.toolButtons.forEach(btn => {
-            btn.addEventListener('click', () => this.selectTool(btn.dataset.tool));
+        // Selection tool events
+        this.selectionToolButtons.forEach(btn => {
+            btn.addEventListener('click', () => this.selectTool(btn.dataset.tool, 'selection'));
         });
 
-        // Canvas mouse events
+        // Cursor/Move tool event
+        this.cursorToolBtn.addEventListener('click', () => this.selectTool('cursor', 'cursor'));
+
+        // Drawing tool events
+        this.drawingToolButtons.forEach(btn => {
+            btn.addEventListener('click', () => this.selectTool(btn.dataset.tool, btn.dataset.tool));
+        });
+
+        // Selection canvas mouse events
         this.selectionCanvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
         this.selectionCanvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
         this.selectionCanvas.addEventListener('mouseup', (e) => this.handleMouseUp(e));
         this.selectionCanvas.addEventListener('mouseleave', (e) => this.handleMouseUp(e));
+
+        // Drawing canvas mouse events
+        this.drawingCanvas.addEventListener('mousedown', (e) => this.handleDrawingMouseDown(e));
+        this.drawingCanvas.addEventListener('mousemove', (e) => this.handleDrawingMouseMove(e));
+        this.drawingCanvas.addEventListener('mouseup', (e) => this.handleDrawingMouseUp(e));
+        this.drawingCanvas.addEventListener('mouseleave', (e) => this.handleDrawingMouseUp(e));
+        this.drawingCanvas.addEventListener('dblclick', (e) => this.handleDrawingDoubleClick(e));
 
         // Touch events for mobile support
         this.selectionCanvas.addEventListener('touchstart', (e) => this.handleTouchStart(e));
@@ -126,8 +270,16 @@ class FocusBlurApp {
         this.clearSelectionBtn.addEventListener('click', () => this.clearSelection());
         this.resetImageBtn.addEventListener('click', () => this.resetImage());
         this.downloadBtn.addEventListener('click', () => this.downloadImage());
-        this.previewBtn.addEventListener('click', () => this.previewImage());
+        this.previewToggle.addEventListener('change', () => this.togglePreview());
         this.copyBtn.addEventListener('click', () => this.copyToClipboard());
+
+        // Brush settings events
+        this.brushSizeSlider.addEventListener('input', (e) => this.handleBrushSizeChange(e));
+        this.brushColorPicker.addEventListener('input', (e) => this.handleBrushColorChange(e));
+
+        // Text settings events
+        this.textSizeSlider.addEventListener('input', (e) => this.handleTextSizeChange(e));
+        this.textColorPicker.addEventListener('input', (e) => this.handleTextColorChange(e));
 
         // Zoom controls
         this.zoomInBtn.addEventListener('click', () => this.zoomIn());
@@ -267,13 +419,21 @@ class FocusBlurApp {
         this.placeholder.classList.add('hidden');
         this.canvasWrapper.classList.add('has-image');
 
+        // Reset zoom to 1 and clear transforms
+        this.zoomLevel = 1;
+        this.canvasWrapper.style.transform = '';
+
         // Show zoom controls
         this.zoomControls.style.display = 'flex';
-        this.zoomLevel = this.imageHandler.getScale();
         this.updateZoomDisplay();
 
+        // Clear history stacks for new image
+        this.undoStack = [];
+        this.redoStack = [];
+
         // Update UI state
-        this.previewBtn.disabled = true;
+        this.previewToggle.disabled = true;
+        this.previewToggle.checked = false;
         this.copyBtn.disabled = true;
         this.downloadBtn.disabled = true;
         this.clearSelectionBtn.disabled = true;
@@ -283,28 +443,73 @@ class FocusBlurApp {
         this.imageInfo.textContent = this.imageHandler.getImageInfo();
         this.toolStatus.textContent = 'Select a tool to begin';
 
+        // Sync drawing canvas dimensions
+        this.syncDrawingCanvas();
+
         // Auto-select rectangle tool by default
-        this.selectTool('rectangle');
+        this.selectTool('rectangle', 'selection');
 
         this.showToast('Image loaded successfully!', 'success');
     }
 
     /**
+     * Sync drawing canvas dimensions with main canvas
+     */
+    syncDrawingCanvas() {
+        this.drawingCanvas.width = this.mainCanvas.width;
+        this.drawingCanvas.height = this.mainCanvas.height;
+        this.drawingCanvas.style.width = this.mainCanvas.style.width;
+        this.drawingCanvas.style.height = this.mainCanvas.style.height;
+        this.renderDrawings();
+    }
+
+    /**
+     * Render all drawings (brush strokes and text)
+     */
+    renderDrawings() {
+        const ctx = this.drawingCanvas.getContext('2d');
+        ctx.clearRect(0, 0, this.drawingCanvas.width, this.drawingCanvas.height);
+
+        // Render brush strokes
+        this.brushTool.renderAllStrokes(ctx);
+
+        // Render text items
+        this.textTool.renderAllTexts(ctx);
+    }
+
+    /**
      * Select a tool
      * @param {string} toolName - Name of tool to select
+     * @param {string} toolType - Type of tool: 'selection', 'brush', or 'text'
      */
-    selectTool(toolName) {
+    selectTool(toolName, toolType = 'selection') {
         if (!this.imageHandler.hasImage()) {
             this.showToast('Please upload an image first', 'warning');
             return;
         }
 
         this.currentToolName = toolName;
-        const tool = this.tools[toolName];
-        this.selectionManager.setTool(tool);
+        this.currentToolType = toolType;
+
+        // Hide all settings panels
+        this.brushSettings.style.display = 'none';
+        this.textSettings.style.display = 'none';
+
+        // Handle different tool types
+        if (toolType === 'selection') {
+            const tool = this.tools[toolName];
+            this.selectionManager.setTool(tool);
+        } else if (toolType === 'brush') {
+            this.brushSettings.style.display = 'flex';
+        } else if (toolType === 'text') {
+            this.textSettings.style.display = 'flex';
+        } else if (toolType === 'cursor') {
+            // Cursor tool - deselect current selection tool
+            this.selectionManager.setTool(null);
+        }
 
         // Update button states
-        this.toolButtons.forEach(btn => {
+        this.allToolButtons.forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tool === toolName);
         });
 
@@ -313,11 +518,24 @@ class FocusBlurApp {
 
         // Update status
         const toolLabels = {
+            cursor: 'Move Tool',
             circle: 'Circle Selection',
             rectangle: 'Rectangle Selection',
-            freedraw: 'Free Draw Selection'
+            freedraw: 'Free Draw Selection',
+            brush: 'Brush Tool',
+            text: 'Text Tool'
         };
-        this.toolStatus.textContent = `${toolLabels[toolName]} - Click and drag to add selection`;
+
+        const toolInstructions = {
+            cursor: 'Click and drag to move selections, text, or drawings',
+            circle: 'Click and drag to add selection',
+            rectangle: 'Click and drag to add selection',
+            freedraw: 'Click and drag to draw selection',
+            brush: 'Click and drag to draw',
+            text: 'Click to add text, type to edit'
+        };
+
+        this.toolStatus.textContent = `${toolLabels[toolName]} - ${toolInstructions[toolName]}`;
     }
 
     /**
@@ -326,8 +544,20 @@ class FocusBlurApp {
      */
     handleMouseDown(event) {
         if (!this.imageHandler.hasImage() || !this.currentToolName) return;
+        if (this.currentToolType !== 'selection' && this.currentToolType !== 'cursor') return;
 
         const pos = CanvasUtils.getMousePosition(this.selectionCanvas, event);
+
+        // For cursor tool, only allow dragging existing selections (not creating new ones)
+        if (this.currentToolType === 'cursor') {
+            // Check if clicking on existing selection for dragging
+            this.selectionManager.startSelection(pos.x, pos.y);
+            return;
+        }
+
+        // Save history before starting a new selection (for undo)
+        this.saveToHistory('selection');
+
         this.selectionManager.startSelection(pos.x, pos.y);
     }
 
@@ -337,11 +567,12 @@ class FocusBlurApp {
      */
     handleMouseMove(event) {
         if (!this.imageHandler.hasImage()) return;
+        if (this.currentToolType !== 'selection' && this.currentToolType !== 'cursor') return;
 
         const pos = CanvasUtils.getMousePosition(this.selectionCanvas, event);
 
-        // Update cursor based on position
-        if (this.selectionManager.hasSelection()) {
+        // Update cursor based on position (for move hints)
+        if (this.selectionManager.hasSelection() || this.currentToolType === 'cursor') {
             const cursor = this.selectionManager.getCursorForPosition(pos.x, pos.y);
             this.selectionCanvas.style.cursor = cursor;
         }
@@ -410,7 +641,6 @@ class FocusBlurApp {
         this.blurValue.textContent = `${value}px`;
         this.blurProcessor.setBlurRadius(value);
     }
-
     /**
      * Handle keyboard shortcuts
      * @param {KeyboardEvent} event - Keyboard event
@@ -419,20 +649,14 @@ class FocusBlurApp {
         // Ctrl+Z - Undo
         if ((event.ctrlKey || event.metaKey) && event.key === 'z' && !event.shiftKey) {
             event.preventDefault();
-            if (this.selectionManager.undo()) {
-                this.blurProcessor.applyBlur();
-                this.showToast('Undo', 'info');
-            }
+            this.performUndo();
             return;
         }
 
         // Ctrl+Shift+Z or Ctrl+Y - Redo
         if ((event.ctrlKey || event.metaKey) && (event.key === 'z' && event.shiftKey || event.key === 'y')) {
             event.preventDefault();
-            if (this.selectionManager.redo()) {
-                this.blurProcessor.applyBlur();
-                this.showToast('Redo', 'info');
-            }
+            this.performRedo();
             return;
         }
 
@@ -460,17 +684,40 @@ class FocusBlurApp {
 
         // C - Circle tool
         if (event.key === 'c' && !event.ctrlKey && !event.metaKey) {
-            this.selectTool('circle');
+            this.selectTool('circle', 'selection');
         }
 
         // R - Rectangle tool
         if (event.key === 'r' && !event.ctrlKey && !event.metaKey) {
-            this.selectTool('rectangle');
+            this.selectTool('rectangle', 'selection');
         }
 
         // F - Free draw tool
         if (event.key === 'f' && !event.ctrlKey && !event.metaKey) {
-            this.selectTool('freedraw');
+            this.selectTool('freedraw', 'selection');
+        }
+
+        // V - Cursor/Move tool
+        if (event.key === 'v' && !event.ctrlKey && !event.metaKey) {
+            this.selectTool('cursor', 'cursor');
+        }
+
+        // B - Brush tool
+        if (event.key === 'b' && !event.ctrlKey && !event.metaKey) {
+            this.selectTool('brush', 'brush');
+        }
+
+        // T - Text tool
+        if (event.key === 't' && !event.ctrlKey && !event.metaKey) {
+            this.selectTool('text', 'text');
+        }
+
+        // P - Toggle preview
+        if (event.key === 'p' && !event.ctrlKey && !event.metaKey) {
+            if (!this.previewToggle.disabled) {
+                this.previewToggle.checked = !this.previewToggle.checked;
+                this.togglePreview();
+            }
         }
 
         // Ctrl+S - Download
@@ -534,15 +781,14 @@ class FocusBlurApp {
      */
     zoomFit() {
         const container = this.canvasContainer;
-        const img = this.imageHandler.getOriginalImage();
-        if (!img) return;
+        if (!this.mainCanvas.width) return;
 
         const maxWidth = container.clientWidth - 40;
-        const maxHeight = container.clientHeight - 40;
+        const maxHeight = container.clientHeight - 60;
 
-        const scaleX = maxWidth / img.naturalWidth;
-        const scaleY = maxHeight / img.naturalHeight;
-        const fitScale = Math.min(1, Math.min(scaleX, scaleY));
+        const scaleX = maxWidth / this.mainCanvas.width;
+        const scaleY = maxHeight / this.mainCanvas.height;
+        const fitScale = Math.min(scaleX, scaleY);
 
         this.setZoom(fitScale);
     }
@@ -556,12 +802,22 @@ class FocusBlurApp {
         if (newZoom === this.zoomLevel) return;
 
         this.zoomLevel = newZoom;
-        this.imageHandler.setZoomLevel(newZoom);
-        this.selectionManager.syncCanvasDimensions();
-        this.blurProcessor.applyBlur();
-        this.selectionManager.renderAllSelections();
+
+        // Use CSS transform on the wrapper for visual zoom (includes border)
+        this.canvasWrapper.style.transform = `scale(${newZoom})`;
+        this.canvasWrapper.style.transformOrigin = 'top left';
+
+        // Calculate if zoomed content exceeds container
+        const scaledWidth = this.mainCanvas.width * newZoom;
+        const scaledHeight = this.mainCanvas.height * newZoom;
+        const containerWidth = this.canvasContainer.clientWidth - 40;
+        const containerHeight = this.canvasContainer.clientHeight - 40;
+
+        // Toggle scrolling mode for proper layout
+        const needsScroll = scaledWidth > containerWidth || scaledHeight > containerHeight;
+        this.canvasContainer.classList.toggle('scrolling', needsScroll);
+
         this.updateZoomDisplay();
-        this.imageInfo.textContent = this.imageHandler.getImageInfo();
     }
 
     /**
@@ -588,10 +844,15 @@ class FocusBlurApp {
     onSelectionChanged(selections) {
         const hasSelection = selections && selections.length > 0;
 
+        // Check for any content
+        const hasContent = hasSelection ||
+            this.brushTool.getStrokes().length > 0 ||
+            this.textTool.getTexts().length > 0;
+
         this.clearSelectionBtn.disabled = !hasSelection;
-        this.previewBtn.disabled = !hasSelection;
-        this.copyBtn.disabled = !hasSelection;
-        this.downloadBtn.disabled = !hasSelection;
+        this.previewToggle.disabled = !hasContent;
+        this.copyBtn.disabled = !hasContent;
+        this.downloadBtn.disabled = !hasContent;
 
         if (hasSelection) {
             this.blurProcessor.applyBlur();
@@ -599,10 +860,17 @@ class FocusBlurApp {
             this.toolStatus.textContent = `${count} selection${count > 1 ? 's' : ''} - Click and drag to add more`;
         } else {
             this.blurProcessor.reset();
-            if (this.currentToolName) {
+            if (this.currentToolName && this.currentToolType === 'selection') {
                 this.toolStatus.textContent = 'Click and drag to create a selection';
             }
         }
+    }
+
+    /**
+     * Save selection state to history (called before selection operations)
+     */
+    saveSelectionToHistory() {
+        this.saveToHistory('selection');
     }
 
     /**
@@ -634,50 +902,82 @@ class FocusBlurApp {
     }
 
     /**
-     * Preview processed image in modal
+     * Toggle preview processed image in-place
      */
-    previewImage() {
-        if (!this.selectionManager.hasSelection()) {
-            this.showToast('Please make a selection first', 'warning');
+    togglePreview() {
+        const isChecked = this.previewToggle.checked;
+
+        if (isChecked) {
+            this.showPreview();
+        } else {
+            this.hidePreview();
+        }
+    }
+
+    /**
+     * Show preview overlay
+     */
+    showPreview() {
+        const hasContent = this.selectionManager.hasSelection() ||
+            this.brushTool.getStrokes().length > 0 ||
+            this.textTool.getTexts().length > 0;
+
+        if (!hasContent) {
+            this.showToast('Please add some content first', 'warning');
+            this.previewToggle.checked = false;
             return;
         }
 
-        // Create preview modal
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay visible';
-        modal.innerHTML = `
-            <div class="modal" style="max-width: 90vw; max-height: 90vh; overflow: auto;">
-                <div class="modal-header">
-                    <h3 class="modal-title">Preview</h3>
-                    <button class="modal-close" id="closePreview">✕</button>
-                </div>
-                <div style="text-align: center;">
-                    <img id="previewImg" style="max-width: 100%; max-height: 70vh; border-radius: 8px;" />
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-
-        // Generate preview
-        const canvas = this.blurProcessor.getProcessedCanvas();
-        if (canvas) {
-            document.getElementById('previewImg').src = canvas.toDataURL('image/png');
+        // Generate preview with full resolution (includes blur, brush, text)
+        const canvas = this.blurProcessor.exportFullResolution();
+        if (!canvas) {
+            this.previewToggle.checked = false;
+            return;
         }
 
-        // Close handlers
-        document.getElementById('closePreview').onclick = () => modal.remove();
-        modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+        // Create preview overlay image
+        const previewImg = document.createElement('img');
+        previewImg.id = 'previewOverlay';
+        previewImg.src = canvas.toDataURL('image/png');
+        previewImg.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 50;
+            border-radius: inherit;
+        `;
 
-        this.showToast('Preview generated', 'success');
+        this.canvasWrapper.appendChild(previewImg);
+        this.isPreviewActive = true;
+
+        this.showToast('Preview ON', 'info');
+    }
+
+    /**
+     * Hide preview and return to editor
+     */
+    hidePreview() {
+        const previewOverlay = document.getElementById('previewOverlay');
+        if (previewOverlay) {
+            previewOverlay.remove();
+        }
+        this.isPreviewActive = false;
+        this.previewToggle.checked = false;
     }
 
     /**
      * Copy processed image to clipboard
      */
     async copyToClipboard() {
-        if (!this.selectionManager.hasSelection()) {
-            this.showToast('Please make a selection first', 'warning');
+        const hasContent = this.selectionManager.hasSelection() ||
+            this.brushTool.getStrokes().length > 0 ||
+            this.textTool.getTexts().length > 0;
+
+        if (!hasContent) {
+            this.showToast('Please add some content first', 'warning');
             return;
         }
 
@@ -695,10 +995,16 @@ class FocusBlurApp {
 
     /**
      * Download processed image
+    /**
+     * Download processed image
      */
     downloadImage() {
-        if (!this.selectionManager.hasSelection()) {
-            this.showToast('Please make a selection first', 'warning');
+        const hasContent = this.selectionManager.hasSelection() ||
+            this.brushTool.getStrokes().length > 0 ||
+            this.textTool.getTexts().length > 0;
+
+        if (!hasContent) {
+            this.showToast('Please add some content first', 'warning');
             return;
         }
 
@@ -707,6 +1013,291 @@ class FocusBlurApp {
             this.showToast('Image downloaded successfully!', 'success');
         } catch (error) {
             this.showToast('Failed to download image', 'error');
+        }
+    }
+
+    // =====================================================
+    // DRAWING CANVAS EVENT HANDLERS
+    // =====================================================
+
+    /**
+     * Handle mouse down on drawing canvas
+     * @param {MouseEvent} event - Mouse event
+     */
+    handleDrawingMouseDown(event) {
+        if (!this.imageHandler.hasImage()) return;
+
+        const pos = CanvasUtils.getMousePosition(this.drawingCanvas, event);
+
+        if (this.currentToolType === 'brush') {
+            // Save history before starting new stroke
+            this.saveToHistory('brush');
+            this.brushTool.startDraw(pos.x, pos.y);
+        } else if (this.currentToolType === 'text') {
+            // Close any existing inline editor first
+            this.closeInlineTextEditor();
+
+            // Check if clicking on existing text
+            const ctx = this.drawingCanvas.getContext('2d');
+            const textIndex = this.textTool.getTextAtPoint(pos.x, pos.y, ctx);
+
+            if (textIndex >= 0) {
+                // Clicked on existing text - select it for editing
+                this.textTool.setActiveText(textIndex);
+                this.openInlineTextEditor(this.textTool.getActiveText());
+            } else {
+                // Save history before adding new text
+                this.saveToHistory('text');
+                // Create new text at click position
+                const newText = this.textTool.addText(pos.x, pos.y);
+                this.openInlineTextEditor(newText);
+            }
+            this.renderDrawings();
+        }
+    }
+
+    /**
+     * Open inline text editor at text position
+     * @param {Object} textItem - Text item to edit
+     */
+    openInlineTextEditor(textItem) {
+        if (!textItem) return;
+
+        // Remove existing editor if any
+        this.closeInlineTextEditor();
+
+        // Create input element
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = textItem.content;
+        input.className = 'inline-text-editor';
+        input.style.cssText = `
+            position: absolute;
+            left: ${textItem.x * this.zoomLevel}px;
+            top: ${(textItem.y - textItem.fontSize) * this.zoomLevel}px;
+            font-size: ${textItem.fontSize * this.zoomLevel}px;
+            font-family: ${textItem.fontFamily || 'Arial, sans-serif'};
+            color: ${textItem.fontColor};
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--color-primary);
+            border-radius: 4px;
+            padding: 4px 8px;
+            outline: none;
+            min-width: 100px;
+            z-index: 100;
+        `;
+
+        // Handle input changes
+        input.addEventListener('input', (e) => {
+            textItem.content = e.target.value;
+            this.renderDrawings();
+        });
+
+        // Handle blur (close editor)
+        input.addEventListener('blur', () => {
+            this.closeInlineTextEditor();
+            this.updateContentState();
+        });
+
+        // Handle Enter key
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                input.blur();
+            } else if (e.key === 'Escape') {
+                input.blur();
+            }
+        });
+
+        this.canvasWrapper.appendChild(input);
+        this.activeTextEditor = input;
+
+        // Focus and select all text
+        setTimeout(() => {
+            input.focus();
+            input.select();
+        }, 10);
+    }
+
+    /**
+     * Close inline text editor
+     */
+    closeInlineTextEditor() {
+        if (this.activeTextEditor) {
+            // Remove empty text items
+            const activeText = this.textTool.getActiveText();
+            if (activeText && activeText.content.trim() === '') {
+                this.textTool.deleteActiveText();
+            }
+            this.activeTextEditor.remove();
+            this.activeTextEditor = null;
+            this.renderDrawings();
+        }
+    }
+
+    /**
+     * Handle mouse move on drawing canvas
+     * @param {MouseEvent} event - Mouse event
+     */
+    handleDrawingMouseMove(event) {
+        if (!this.imageHandler.hasImage()) return;
+
+        const pos = CanvasUtils.getMousePosition(this.drawingCanvas, event);
+
+        if (this.currentToolType === 'brush' && this.brushTool.isDrawing) {
+            this.brushTool.updateDraw(pos.x, pos.y);
+            this.renderDrawings();
+            const ctx = this.drawingCanvas.getContext('2d');
+            this.brushTool.renderPreview(ctx);
+        } else if (this.currentToolType === 'text' && this.isDraggingText) {
+            const activeText = this.textTool.getActiveText();
+            if (activeText) {
+                activeText.x = pos.x - this.textDragOffset.x;
+                activeText.y = pos.y - this.textDragOffset.y;
+                this.renderDrawings();
+            }
+        }
+    }
+
+    /**
+     * Handle mouse up on drawing canvas
+     * @param {MouseEvent} event - Mouse event
+     */
+    handleDrawingMouseUp(event) {
+        if (this.currentToolType === 'brush' && this.brushTool.isDrawing) {
+            // End drawing without adding extra point (stroke already has all points from mousemove)
+            this.brushTool.isDrawing = false;
+            const points = this.brushTool.points;
+
+            if (points.length >= 2) {
+                const stroke = {
+                    type: 'brush',
+                    points: [...points],
+                    size: this.brushTool.brushSize,
+                    color: this.brushTool.brushColor,
+                    opacity: this.brushTool.brushOpacity
+                };
+                this.brushTool.strokes.push(stroke);
+            }
+
+            this.brushTool.points = [];
+            this.renderDrawings();
+            this.updateContentState();
+        } else if (this.currentToolType === 'text') {
+            // Save history if text was moved
+            if (this.isDraggingText && this.textDragStartPos) {
+                const activeText = this.textTool.getActiveText();
+                if (activeText &&
+                    (activeText.x !== this.textDragStartPos.x ||
+                        activeText.y !== this.textDragStartPos.y)) {
+                    this.saveToHistory('text');
+                }
+            }
+            this.isDraggingText = false;
+            this.textDragStartPos = null;
+        }
+    }
+
+    /**
+     * Handle double click on drawing canvas (for text editing)
+     * @param {MouseEvent} event - Mouse event
+     */
+    handleDrawingDoubleClick(event) {
+        if (this.currentToolType !== 'text') return;
+
+        const pos = CanvasUtils.getMousePosition(this.drawingCanvas, event);
+        const ctx = this.drawingCanvas.getContext('2d');
+        const textIndex = this.textTool.getTextAtPoint(pos.x, pos.y, ctx);
+
+        if (textIndex >= 0) {
+            this.textTool.setActiveText(textIndex);
+            this.promptTextEdit();
+        }
+    }
+
+    /**
+     * Prompt user to edit text
+     */
+    promptTextEdit() {
+        const activeText = this.textTool.getActiveText();
+        if (!activeText) return;
+
+        const newContent = prompt('Enter text:', activeText.content);
+        if (newContent !== null && newContent.trim() !== '') {
+            activeText.content = newContent;
+            this.renderDrawings();
+            this.updateContentState();
+        } else if (newContent === '') {
+            // Delete empty text
+            this.textTool.deleteActiveText();
+            this.renderDrawings();
+        }
+    }
+
+    /**
+     * Update content state (enable/disable buttons based on content)
+     */
+    updateContentState() {
+        const hasContent = this.selectionManager.hasSelection() ||
+            this.brushTool.getStrokes().length > 0 ||
+            this.textTool.getTexts().length > 0;
+
+        this.previewBtn.disabled = !hasContent;
+        this.copyBtn.disabled = !hasContent;
+        this.downloadBtn.disabled = !hasContent;
+    }
+
+    // =====================================================
+    // SETTINGS CHANGE HANDLERS
+    // =====================================================
+
+    /**
+     * Handle brush size change
+     * @param {Event} event - Input event
+     */
+    handleBrushSizeChange(event) {
+        const size = parseInt(event.target.value);
+        this.brushSizeValue.textContent = `${size}px`;
+        this.brushTool.setBrushSize(size);
+    }
+
+    /**
+     * Handle brush color change
+     * @param {Event} event - Input event
+     */
+    handleBrushColorChange(event) {
+        this.brushTool.setBrushColor(event.target.value);
+    }
+
+    /**
+     * Handle text size change
+     * @param {Event} event - Input event
+     */
+    handleTextSizeChange(event) {
+        const size = parseInt(event.target.value);
+        this.textSizeValue.textContent = `${size}px`;
+        this.textTool.setFontSize(size);
+
+        // Update active text if any
+        const activeText = this.textTool.getActiveText();
+        if (activeText) {
+            activeText.fontSize = size;
+            this.renderDrawings();
+        }
+    }
+
+    /**
+     * Handle text color change
+     * @param {Event} event - Input event
+     */
+    handleTextColorChange(event) {
+        this.textTool.setFontColor(event.target.value);
+
+        // Update active text if any
+        const activeText = this.textTool.getActiveText();
+        if (activeText) {
+            activeText.fontColor = event.target.value;
+            this.renderDrawings();
         }
     }
 
@@ -720,6 +1311,8 @@ class FocusBlurApp {
         this.clearSelectionBtn.disabled = true;
         this.resetImageBtn.disabled = true;
         this.blurValue.textContent = `${this.blurSlider.value}px`;
+        this.brushSizeValue.textContent = `${this.brushSizeSlider.value}px`;
+        this.textSizeValue.textContent = `${this.textSizeSlider.value}px`;
     }
 
     /**

@@ -42,13 +42,11 @@
                     Upload
                 </button>
                 <input type="file" id="imageInput" accept="image/jpeg,image/png" hidden>
-                <button id="previewBtn" class="btn btn-outline" disabled title="Preview result">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                    </svg>
-                    Preview
-                </button>
+                <label class="preview-toggle" title="Toggle preview (P)">
+                    <input type="checkbox" id="previewToggle" disabled>
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-label">Preview</span>
+                </label>
                 <button id="copyBtn" class="btn btn-outline" disabled title="Copy to clipboard (Ctrl+C)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -67,80 +65,139 @@
             </div>
         </header>
 
+        <!-- Horizontal Toolbar -->
+        <nav class="toolbar-horizontal">
+            <!-- Move/Select Tool -->
+            <div class="toolbar-group">
+                <div class="toolbar-buttons">
+                    <button id="cursorTool" class="tool-btn-compact" data-tool="cursor" title="Move/Select Tool (V)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
+                            <path d="M13 13l6 6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Selection Tools Group -->
+            <div class="toolbar-group">
+                <span class="toolbar-label">Selection</span>
+                <div class="toolbar-buttons">
+                    <button id="circleTool" class="tool-btn-compact" data-tool="circle" title="Circle Selection (C)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9" />
+                        </svg>
+                    </button>
+                    <button id="rectangleTool" class="tool-btn-compact" data-tool="rectangle"
+                        title="Rectangle Selection (R)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="4" y="4" width="16" height="16" rx="2" />
+                        </svg>
+                    </button>
+                    <button id="freeDrawTool" class="tool-btn-compact" data-tool="freedraw"
+                        title="Free Draw Selection (F)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Drawing Tools Group -->
+            <div class="toolbar-group">
+                <span class="toolbar-label">Draw</span>
+                <div class="toolbar-buttons">
+                    <button id="brushTool" class="tool-btn-compact" data-tool="brush" title="Brush Tool (B)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08" />
+                            <path
+                                d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z" />
+                        </svg>
+                    </button>
+                    <button id="textTool" class="tool-btn-compact" data-tool="text" title="Text Tool (T)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="4,7 4,4 20,4 20,7" />
+                            <line x1="9" y1="20" x2="15" y2="20" />
+                            <line x1="12" y1="4" x2="12" y2="20" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Brush/Text Settings (dynamic) -->
+            <div class="toolbar-group tool-settings-inline" id="brushSettings" style="display: none;">
+                <span class="toolbar-label">Brush</span>
+                <div class="settings-inline">
+                    <input type="range" id="brushSize" min="1" max="50" value="5" class="slider-compact"
+                        title="Brush Size">
+                    <span id="brushSizeValue" class="value-display">5</span>
+                    <input type="color" id="brushColor" value="#ffffff" class="color-picker-compact"
+                        title="Brush Color">
+                </div>
+            </div>
+
+            <div class="toolbar-group tool-settings-inline" id="textSettings" style="display: none;">
+                <span class="toolbar-label">Text</span>
+                <div class="settings-inline">
+                    <input type="range" id="textSize" min="12" max="120" value="32" class="slider-compact"
+                        title="Text Size">
+                    <span id="textSizeValue" class="value-display">32</span>
+                    <input type="color" id="textColor" value="#ffffff" class="color-picker-compact" title="Text Color">
+                </div>
+            </div>
+
+            <!-- Blur Control -->
+            <div class="toolbar-group">
+                <span class="toolbar-label">Blur</span>
+                <div class="settings-inline">
+                    <input type="range" id="blurSlider" min="0" max="20" value="10" class="slider-compact">
+                    <span id="blurValue" class="value-display">10px</span>
+                </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <!-- Actions -->
+            <div class="toolbar-group">
+                <div class="toolbar-buttons">
+                    <button id="clearSelection" class="tool-btn-compact action-btn" disabled title="Clear Selection">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 6h18" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                    </button>
+                    <button id="resetImage" class="tool-btn-compact action-btn" disabled title="Reset Image">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                            <path d="M3 3v5h5" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Spacer -->
+            <div class="toolbar-spacer"></div>
+
+            <!-- Donation Link -->
+            <a href="https://buymeacoffee.com/tryomar" target="_blank" rel="noopener noreferrer" class="donation-btn"
+                title="Support this tool ❤️">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                </svg>
+                <span>Support</span>
+            </a>
+        </nav>
+
         <!-- Main Content -->
-        <main class="app-main">
-            <!-- Toolbar -->
-            <aside class="toolbar">
-                <div class="tool-section">
-                    <h3 class="tool-section-title">Selection Tools</h3>
-                    <div class="tool-group">
-                        <button id="circleTool" class="tool-btn" data-tool="circle" title="Circle Selection">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="9" />
-                            </svg>
-                            <span>Circle</span>
-                        </button>
-                        <button id="rectangleTool" class="tool-btn" data-tool="rectangle" title="Rectangle Selection">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="4" y="4" width="16" height="16" rx="2" />
-                            </svg>
-                            <span>Rectangle</span>
-                        </button>
-                        <button id="freeDrawTool" class="tool-btn" data-tool="freedraw" title="Free Draw Selection">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 19l7-7 3 3-7 7-3-3z" />
-                                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-                                <path d="M2 2l7.586 7.586" />
-                            </svg>
-                            <span>Free Draw</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="tool-section">
-                    <h3 class="tool-section-title">Blur Intensity</h3>
-                    <div class="slider-container">
-                        <input type="range" id="blurSlider" min="0" max="20" value="10" class="blur-slider">
-                        <div class="slider-labels">
-                            <span>0px</span>
-                            <span id="blurValue" class="blur-value">10px</span>
-                            <span>20px</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tool-section">
-                    <h3 class="tool-section-title">Actions</h3>
-                    <div class="action-buttons">
-                        <button id="clearSelection" class="btn btn-outline" disabled>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M3 6h18" />
-                                <path
-                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                            </svg>
-                            Clear Selection
-                        </button>
-                        <button id="resetImage" class="btn btn-outline" disabled>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                <path d="M3 3v5h5" />
-                            </svg>
-                            Reset Image
-                        </button>
-                    </div>
-                </div>
-
-                <div class="tool-section instructions">
-                    <h3 class="tool-section-title">How to Use</h3>
-                    <ol class="instruction-list">
-                        <li>Upload an image (JPG or PNG)</li>
-                        <li>Select a tool (Circle, Rectangle, or Free Draw)</li>
-                        <li>Draw to select the focus area</li>
-                        <li>Adjust blur intensity with the slider</li>
-                        <li>Download your edited image</li>
-                    </ol>
-                </div>
-            </aside>
+        <main class="app-main app-main-horizontal">
 
             <!-- Canvas Area -->
             <section class="canvas-container" id="canvasContainer">
@@ -160,6 +217,7 @@
                     </div>
                     <canvas id="mainCanvas"></canvas>
                     <canvas id="selectionCanvas"></canvas>
+                    <canvas id="drawingCanvas"></canvas>
                 </div>
                 <!-- Zoom Controls -->
                 <div class="zoom-controls" id="zoomControls" style="display: none;">
@@ -200,7 +258,6 @@
         </footer>
     </div>
 
-    <!-- Scripts -->
     <script src="js/utils/CanvasUtils.js"></script>
     <script src="js/core/ImageHandler.js"></script>
     <script src="js/core/SelectionManager.js"></script>
@@ -208,6 +265,8 @@
     <script src="js/tools/CircleTool.js"></script>
     <script src="js/tools/RectangleTool.js"></script>
     <script src="js/tools/FreeDrawTool.js"></script>
+    <script src="js/tools/BrushTool.js"></script>
+    <script src="js/tools/TextTool.js"></script>
     <script src="js/app.js"></script>
 </body>
 

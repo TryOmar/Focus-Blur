@@ -379,6 +379,17 @@ class SelectionManager {
     }
 
     /**
+     * Set selections (for restoring from history)
+     * @param {Array} selections - Selections to set
+     */
+    setSelections(selections) {
+        this.selections = selections || [];
+        this.activeSelectionIndex = -1;
+        this.renderAllSelections();
+        this.notifyChange();
+    }
+
+    /**
      * Get selection count
      * @returns {number} Number of selections
      */
