@@ -1,5 +1,7 @@
 /* =====================================================
-   Focus Blur - Horizontal Studio Toolbar
+   Focus Blur - Responsive Studio Toolbar
+   Desktop: single sleek row. Mobile: two clear rows so
+   every tool, Blur mode toggle, and slider stay visible.
    ===================================================== */
 
 .toolbar-horizontal {
@@ -19,6 +21,11 @@
 
 .toolbar-horizontal::-webkit-scrollbar {
     display: none;
+}
+
+/* On desktop, unwrap logical rows so everything stays one tight line */
+.toolbar-row {
+    display: contents;
 }
 
 .toolbar-group {
@@ -64,6 +71,7 @@
     cursor: pointer;
     transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     color: var(--text-secondary);
+    -webkit-tap-highlight-color: transparent;
 }
 
 .tool-btn-compact svg {
@@ -101,6 +109,7 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: 2px;
+    flex-shrink: 0;
 }
 
 .mode-pill {
@@ -115,6 +124,7 @@
     cursor: pointer;
     transition: background-color var(--transition-fast), color var(--transition-fast);
     white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .mode-pill:hover {
@@ -141,13 +151,14 @@
     background: var(--bg-elevated);
     border-radius: 2px;
     cursor: pointer;
+    touch-action: pan-y;
 }
 
 .slider-compact::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     background: #f4f4f6;
     border: 2px solid var(--color-primary);
     border-radius: 50%;
@@ -160,8 +171,8 @@
 }
 
 .slider-compact::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     background: #f4f4f6;
     border: 2px solid var(--color-primary);
     border-radius: 50%;
@@ -172,15 +183,16 @@
     font-size: 0.74rem;
     font-weight: 600;
     color: var(--text-primary);
-    min-width: 32px;
+    min-width: 34px;
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 
 .color-picker-compact {
     -webkit-appearance: none;
     appearance: none;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border: 1px solid var(--border-color-hover);
     border-radius: var(--radius-sm);
     cursor: pointer;
@@ -196,19 +208,130 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    min-height: 0;
 }
 
-@media (max-width: 720px) {
+/* Mobile & Compact Tablet: 2 clean rows, zero hidden controls */
+@media (max-width: 820px) {
     .toolbar-horizontal {
-        padding: 7px 10px;
+        flex-direction: column;
+        align-items: stretch;
         gap: 8px;
+        padding: 8px 10px;
+        overflow-x: visible;
     }
 
-    .toolbar-label {
+    .toolbar-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .toolbar-row-tools {
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+    }
+
+    .toolbar-row-tools::-webkit-scrollbar {
         display: none;
     }
 
-    .slider-compact {
-        width: 68px;
+    .toolbar-row-controls {
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        flex-wrap: wrap;
+    }
+
+    .toolbar-label,
+    .toolbar-divider {
+        display: none;
+    }
+
+    .toolbar-spacer {
+        min-width: 4px;
+    }
+
+    .tool-btn-compact {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+    }
+
+    .toolbar-buttons {
+        gap: 3px;
+    }
+
+    .mode-pill {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+    }
+
+    .toolbar-group-blur {
+        flex: 1;
+        min-width: 130px;
+    }
+
+    .toolbar-group-blur .settings-inline {
+        width: 100%;
+    }
+
+    .toolbar-group-blur .slider-compact {
+        flex: 1;
+        width: auto;
+        min-width: 68px;
+        height: 6px;
+    }
+
+    .slider-compact::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+    }
+
+    .slider-compact::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+    }
+
+    .tool-settings-inline {
+        width: 100%;
+        padding-top: 4px;
+    }
+
+    .tool-settings-inline .settings-inline {
+        width: 100%;
+    }
+
+    .tool-settings-inline .slider-compact {
+        flex: 1;
+        width: auto;
+    }
+}
+
+/* Extra-tight 360px phones */
+@media (max-width: 390px) {
+    .toolbar-horizontal {
+        padding: 7px 6px;
+    }
+
+    .toolbar-row-tools {
+        gap: 4px;
+    }
+
+    .toolbar-buttons {
+        gap: 2px;
+    }
+
+    .tool-btn-compact {
+        width: 30px;
+        height: 32px;
+    }
+
+    .tool-btn-compact svg {
+        width: 14px;
+        height: 14px;
     }
 }
