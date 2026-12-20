@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'website/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'website/**'
+      - '.github/workflows/ci.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify required files exist
+        run: |
+          test -f app/index.html
+          test -f app/privacy.html
+          test -f website/privacy.html
+          test -f LICENSE
+
+      - name: Check JavaScript syntax
+        run: |
+          find app/js -name '*.js' -print0 | xargs -0 -n1 node --check

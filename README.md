@@ -1,129 +1,57 @@
-# 🎯 Focus Blur
+# Focus Blur
 
 <div align="center">
 
-![Focus Blur Logo](favicon.svg)
+![Focus Blur Logo](app/favicon.svg)
 
-**A powerful, browser-based image editing tool for selective blurring**
+**A free, browser-based image editor for selective background blurring.**
 
-*Highlight what matters by keeping your subject sharp while blurring the background*
+*Keep your subject sharp while blurring everything around it, right in your browser.*
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Made with JavaScript](https://img.shields.io/badge/Made%20with-JavaScript-yellow.svg)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
+[![Live App](https://img.shields.io/badge/Live-Demo-10B981?style=for-the-badge)](https://tryomar.github.io/Focus-Blur/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Hub-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/54JrhCmmNs)
 
----
-
-[Features](#-features) • [Demo](#-demo) • [Installation](#-installation) • [Usage](#-usage) • [Keyboard Shortcuts](#-keyboard-shortcuts) • [Contributing](#-contributing)
+[Live App](https://tryomar.github.io/Focus-Blur/) &middot; [Privacy Policy](https://tryomar.github.io/Focus-Blur/privacy.html) &middot; [Discord](https://discord.gg/54JrhCmmNs) &middot; [Support](https://buymeacoffee.com/tryomar)
 
 </div>
 
----
+## Monorepo Layout
 
-## ✨ Features
-
-### 🎨 Selection Tools
-- **Circle Selection** - Create perfect circular focus areas
-- **Rectangle Selection** - Draw rectangular regions to keep sharp
-- **Free Draw Selection** - Freehand drawing for complex shapes
-
-### 🖌️ Drawing Tools
-- **Brush Tool** - Paint directly on your image with customizable size and color
-- **Text Tool** - Add text overlays with adjustable size and color
-
-### 🔧 Core Functionality
-- **Move/Select Tool** - Reposition and adjust your selections
-- **Adjustable Blur** - Fine-tune blur intensity from 0-20px
-- **Real-time Preview** - Toggle preview on/off to see changes instantly
-- **Zoom Controls** - Zoom in/out and fit image to screen
-
-### 📤 Export Options
-- **Download** - Save your edited image to your device
-- **Copy to Clipboard** - Instantly copy the result (Ctrl+C)
-
-### 🎯 User Experience
-- **Drag & Drop** - Simply drop an image onto the canvas
-- **Paste Support** - Paste images directly from clipboard (Ctrl+V)
-- **Dark Theme** - Modern, eye-friendly dark interface
-- **Responsive Design** - Works on any screen size
-
----
-
-## 📸 Demo
-
-### Main Interface
-![Main Interface](screenshots/main-interface.png)
-*The clean, modern interface with horizontal toolbar*
-
-### Selection Tools in Action
-![Selection Example](screenshots/selection-example.png)
-*Using the circle selection tool to create a focus area*
-
-### Blur Effect Result
-![Blur Result](screenshots/blur-result.png)
-*Final result with background blur applied*
-
----
-
-## 🚀 Installation
-
-### Option 1: Direct Use
-Simply open `index.html` in any modern browser. No build process or dependencies required!
-
-```bash
-# Clone the repository
-git clone https://github.com/TryOmar/Focus-Blur.git
-
-# Navigate to the project directory
-cd Focus-Blur
-
-# Open in browser
-start index.html  # Windows
-open index.html   # macOS
-xdg-open index.html  # Linux
+```text
+focus-blur/
+├── app/                         # Zero-build HTML5 Canvas editor (deployed to GitHub Pages)
+├── website/                     # Legal and static web assets (privacy.html)
+├── marketing/                   # Screenshots and launch assets
+├── .github/workflows/           # CI syntax checks & GitHub Pages deployment
+├── .gitignore
+├── focus-blur.code-workspace    # Multi-root IDE workspace
+├── LICENSE                      # MIT License
+└── README.md
 ```
 
-### Option 2: Live Server
-For development, use VS Code's Live Server extension or any local server:
+## Features
 
-```bash
-# Using Python
-python -m http.server 8000
+- **Selection Tools:** Circle, Rectangle, and Free Draw selections to keep your subject crisp.
+- **Drawing & Overlays:** Brush tool and Text tool with adjustable size and color.
+- **Core Controls:** Move/Select tool, blur intensity slider (0-20px), real-time preview toggle, and zoom controls.
+- **Fast Input & Export:** Drag & drop upload, paste from clipboard (`Ctrl+V`), copy result (`Ctrl+C`), and direct download.
+- **Dark Interface:** Clean, responsive, zero-dependency vanilla JavaScript editor.
 
-# Using Node.js (npx)
+## Quick Start
+
+Open [`app/index.html`](app/index.html) directly in any modern browser, or run a local static server:
+
+```powershell
+cd app
 npx serve .
-
-# Using PHP
-php -S localhost:8000
 ```
 
----
-
-## 📖 Usage
-
-1. **Upload an Image**
-   - Click the **Upload** button, or
-   - Drag and drop an image onto the canvas, or
-   - Paste from clipboard (Ctrl+V)
-
-2. **Select a Tool**
-   - Choose a selection tool (Circle, Rectangle, or Free Draw)
-   - Draw on the image to mark the areas you want to keep sharp
-
-3. **Adjust Blur**
-   - Use the blur slider to set the blur intensity (0-20px)
-
-4. **Preview & Export**
-   - Toggle the Preview switch to see the final result
-   - Click **Download** or **Copy** to export your image
-
----
-
-## ⌨️ Keyboard Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Action |
-|----------|--------|
-| `V` | Move/Select Tool |
+| :--- | :--- |
+| `V` | Move / Select Tool |
 | `C` | Circle Selection |
 | `R` | Rectangle Selection |
 | `F` | Free Draw Selection |
@@ -132,81 +60,26 @@ php -S localhost:8000
 | `P` | Toggle Preview |
 | `Ctrl+V` | Paste Image |
 | `Ctrl+C` | Copy to Clipboard |
-| `+` / `-` | Zoom In/Out |
+| `+` / `-` | Zoom In / Out |
 
----
+## Free, Privacy & Local-First
 
-## 🏗️ Project Structure
+- **100% Free & Ad-Free:** No accounts, no subscriptions, and no tracking scripts.
+- **Local-First Processing:** Every image stays inside your own browser using HTML5 Canvas. See [`website/privacy.html`](website/privacy.html).
 
-```
-Focus Blur/
-├── index.html              # Main HTML file
-├── favicon.svg             # App icon
-├── README.md               # This file
-├── screenshots/            # Screenshots for documentation
-├── css/
-│   ├── index.css           # Base styles and design system
-│   ├── toolbar.css         # Toolbar styling
-│   ├── canvas.css          # Canvas area styling
-│   └── controls.css        # Control elements styling
-└── js/
-    ├── app.js              # Main application logic
-    ├── core/
-    │   ├── ImageHandler.js     # Image loading and processing
-    │   ├── SelectionManager.js # Selection state management
-    │   └── BlurProcessor.js    # Blur effect processing
-    ├── tools/
-    │   ├── CircleTool.js       # Circle selection tool
-    │   ├── RectangleTool.js    # Rectangle selection tool
-    │   ├── FreeDrawTool.js     # Free draw selection tool
-    │   ├── BrushTool.js        # Brush drawing tool
-    │   └── TextTool.js         # Text overlay tool
-    └── utils/
-        └── CanvasUtils.js      # Canvas utility functions
-```
+## Contributing & Support
 
----
+- **Contributions:** Ideas and pull requests are welcome. Please reach out on [Discord](https://discord.gg/54JrhCmmNs) first to align on scope before opening large PRs.
+- **Support:** You can help keep Focus Blur free and actively maintained on [Buy Me a Coffee](https://buymeacoffee.com/tryomar). Supporters receive the `Supporter` Discord role and optional listing on the supporters wall (added manually after donating).
 
-## 🤝 Contributing
+## Links
 
-Contributions are welcome! Here's how you can help:
+- **Live App:** https://tryomar.github.io/Focus-Blur/
+- **Privacy Policy:** https://tryomar.github.io/Focus-Blur/privacy.html
+- **GitHub:** https://github.com/TryOmar/Focus-Blur
+- **Discord (AmeerJoy Hub):** https://discord.gg/54JrhCmmNs
+- **Support:** https://buymeacoffee.com/tryomar
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## License
 
----
-
-## 💖 Support
-
-If you find this tool useful, consider supporting development:
-
-<a href="https://buymeacoffee.com/tryomar" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50">
-</a>
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- Built with vanilla JavaScript, HTML5 Canvas, and CSS3
-- Icons designed with SVG
-- Typography powered by [Inter](https://fonts.google.com/specimen/Inter) font family
-
----
-
-<div align="center">
-
-**Made with ❤️ by [TryOmar](https://github.com/TryOmar)**
-
-*Star ⭐ this repository if you found it helpful!*
-
-</div>
+Licensed under the [MIT License](LICENSE).

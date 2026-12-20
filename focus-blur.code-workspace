@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "name": "Focus Blur (Root)", "path": "." },
+    { "name": "App (HTML/CSS/JS)", "path": "app" },
+    { "name": "Website", "path": "website" },
+    { "name": "Marketing", "path": "marketing" }
+  ],
+  "settings": {
+    "editor.formatOnSave": true
+  }
+}
