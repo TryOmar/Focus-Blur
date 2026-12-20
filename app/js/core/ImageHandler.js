@@ -1,12 +1,8 @@
 /**
  * ImageHandler - Manages image loading, display and manipulation
- * Handles image upload, display, and maintains original image data
+ * Handles image upload, drag & drop, paste, sample loading, and maintains original image data
  */
 class ImageHandler {
-    /**
-     * Create ImageHandler instance
-     * @param {HTMLCanvasElement} canvas - Main canvas element
-     */
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
@@ -18,169 +14,100 @@ class ImageHandler {
         this.onLoadCallback = null;
     }
 
-    /**
-     * Load image from file
-     * @param {File} file - Image file
-     * @returns {Promise<HTMLImageElement>} Loaded image
-     */
     loadFromFile(file) {
         return new Promise((resolve, reject) => {
             if (!this.isValidImageType(file.type)) {
-                reject(new Error('Invalid file type. Please upload JPG or PNG images.'));
+                reject(new Error('Unsupported format. Please use JPG, PNG, or WebP.'));
                 return;
             }
 
             const reader = new FileReader();
-
             reader.onload = (event) => {
                 this.loadFromDataURL(event.target.result)
                     .then(resolve)
                     .catch(reject);
             };
-
-            reader.onerror = () => {
-                reject(new Error('Failed to read the file.'));
-            };
-
+            reader.onerror = () => reject(new Error('Failed to read the file.'));
             reader.readAsDataURL(file);
         });
     }
 
-    /**
-     * Load image from data URL
-     * @param {string} dataURL - Image data URL
-     * @returns {Promise<HTMLImageElement>} Loaded image
-     */
-    loadFromDataURL(dataURL) {
+    loadFromURL(url) {
         return new Promise((resolve, reject) => {
             const img = new Image();
-
             img.onload = () => {
                 this.originalImage = img;
                 this.setupCanvas(img);
                 this.drawImage(img);
-
-                if (this.onLoadCallback) {
-                    this.onLoadCallback(img);
-                }
-
+                if (this.onLoadCallback) this.onLoadCallback(img);
                 resolve(img);
             };
-
-            img.onerror = () => {
-                reject(new Error('Failed to load the image.'));
-            };
-
-            img.src = dataURL;
+            img.onerror = () => reject(new Error('Failed to load the sample image.'));
+            img.src = url;
         });
     }
 
-    /**
-     * Set callback for image load
-     * @param {Function} callback - Callback function
-     */
+    loadFromDataURL(dataURL) {
+        return this.loadFromURL(dataURL);
+    }
+
     onLoad(callback) {
         this.onLoadCallback = callback;
     }
 
-    /**
-     * Check if file type is valid
-     * @param {string} type - MIME type
-     * @returns {boolean} True if valid
-     */
     isValidImageType(type) {
-        const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+        if (!type) return false;
+        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
         return validTypes.includes(type.toLowerCase());
     }
 
-    /**
-     * Setup canvas dimensions based on image and container
-     * @param {HTMLImageElement} img - Loaded image
-     */
     setupCanvas(img) {
         const container = this.canvas.parentElement.parentElement;
-        const maxWidth = container.clientWidth - 40;
-        const maxHeight = container.clientHeight - 60;
+        const maxWidth = Math.max(200, container.clientWidth - 40);
+        const maxHeight = Math.max(200, container.clientHeight - 60);
 
-        let width = img.naturalWidth;
-        let height = img.naturalHeight;
-
-        // Calculate scale to fit in container while maximizing space
-        const scaleX = maxWidth / width;
-        const scaleY = maxHeight / height;
+        const scaleX = maxWidth / img.naturalWidth;
+        const scaleY = maxHeight / img.naturalHeight;
         this.scale = Math.min(1, Math.min(scaleX, scaleY));
 
         this.applyScale();
     }
 
-    /**
-     * Set zoom level
-     * @param {number} zoomLevel - Zoom level (1 = 100%)
-     */
     setZoomLevel(zoomLevel) {
         if (!this.originalImage) return;
-
         this.scale = zoomLevel;
         this.applyScale();
         this.drawImage(this.originalImage);
     }
 
-    /**
-     * Apply current scale to canvas
-     */
     applyScale() {
         if (!this.originalImage) return;
-
-        this.imageWidth = Math.floor(this.originalImage.naturalWidth * this.scale);
-        this.imageHeight = Math.floor(this.originalImage.naturalHeight * this.scale);
-
+        this.imageWidth = Math.max(1, Math.floor(this.originalImage.naturalWidth * this.scale));
+        this.imageHeight = Math.max(1, Math.floor(this.originalImage.naturalHeight * this.scale));
         this.canvas.width = this.imageWidth;
         this.canvas.height = this.imageHeight;
         this.canvas.style.width = `${this.imageWidth}px`;
         this.canvas.style.height = `${this.imageHeight}px`;
     }
 
-    /**
-     * Draw image on canvas
-     * @param {HTMLImageElement} img - Image to draw
-     */
     drawImage(img) {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.ctx.drawImage(img, 0, 0, this.imageWidth, this.imageHeight);
         this.displayedImage = this.ctx.getImageData(0, 0, this.imageWidth, this.imageHeight);
     }
 
-    /**
-     * Get original image
-     * @returns {HTMLImageElement} Original image
-     */
     getOriginalImage() {
         return this.originalImage;
     }
 
-    /**
-     * Get canvas dimensions
-     * @returns {{width: number, height: number}} Dimensions
-     */
     getDimensions() {
-        return {
-            width: this.imageWidth,
-            height: this.imageHeight
-        };
+        return { width: this.imageWidth, height: this.imageHeight };
     }
 
-    /**
-     * Get current scale
-     * @returns {number} Scale factor
-     */
     getScale() {
         return this.scale;
     }
 
-    /**
-     * Get image data at full resolution
-     * @returns {ImageData} Full resolution image data
-     */
     getFullResolutionImageData() {
         const offscreen = CanvasUtils.createOffscreenCanvas(
             this.originalImage.naturalWidth,
@@ -194,31 +121,18 @@ class ImageHandler {
         );
     }
 
-    /**
-     * Check if image is loaded
-     * @returns {boolean} True if loaded
-     */
     hasImage() {
         return this.originalImage !== null;
     }
 
-    /**
-     * Get image info string
-     * @returns {string} Image info
-     */
     getImageInfo() {
         if (!this.originalImage) return 'No image loaded';
-
         const originalW = this.originalImage.naturalWidth;
         const originalH = this.originalImage.naturalHeight;
         const scalePercent = Math.round(this.scale * 100);
-
-        return `${originalW} × ${originalH}px (${scalePercent}% zoom)`;
+        return `${originalW} × ${originalH}px · ${scalePercent}%`;
     }
 
-    /**
-     * Reset handler state
-     */
     reset() {
         this.originalImage = null;
         this.displayedImage = null;
@@ -228,22 +142,11 @@ class ImageHandler {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    /**
-     * Export canvas to data URL
-     * @param {string} format - Image format (png or jpeg)
-     * @param {number} quality - JPEG quality (0-1)
-     * @returns {string} Data URL
-     */
     exportToDataURL(format = 'png', quality = 0.95) {
         const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
         return this.canvas.toDataURL(mimeType, quality);
     }
 
-    /**
-     * Trigger download of current canvas state
-     * @param {string} filename - Download filename
-     * @param {string} format - Image format
-     */
     downloadImage(filename = 'focus-blur-image', format = 'png') {
         const dataURL = this.exportToDataURL(format);
         const link = document.createElement('a');

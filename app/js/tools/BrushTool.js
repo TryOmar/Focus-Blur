@@ -209,6 +209,40 @@ class BrushTool {
         return false;
     }
 
+    getStrokeAtPoint(x, y) {
+        const hitPad = 8;
+        for (let i = this.strokes.length - 1; i >= 0; i--) {
+            const stroke = this.strokes[i];
+            const pts = stroke.points;
+            if (!pts || pts.length < 2) continue;
+            const threshold = Math.max(stroke.size / 2, 6) + hitPad;
+            for (let j = 0; j < pts.length - 1; j++) {
+                const a = pts[j];
+                const b = pts[j + 1];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const lenSq = dx * dx + dy * dy;
+                const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / lenSq));
+                const px = a.x + t * dx;
+                const py = a.y + t * dy;
+                if (Math.hypot(x - px, y - py) <= threshold) return i;
+            }
+        }
+        return -1;
+    }
+
+    moveStrokeBy(index, dx, dy) {
+        const stroke = this.strokes[index];
+        if (!stroke || !stroke.points) return;
+        stroke.points = stroke.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+    }
+
+    deleteStroke(index) {
+        if (index >= 0 && index < this.strokes.length) {
+            this.strokes.splice(index, 1);
+        }
+    }
+
     /**
      * Reset tool state
      */

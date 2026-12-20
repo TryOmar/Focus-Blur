@@ -75,13 +75,13 @@ class CircleTool {
 
         // Draw semi-transparent fill
         ctx.save();
-        ctx.fillStyle = 'rgba(99, 102, 241, 0.2)';
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.08)';
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.fill();
 
         // Draw dashed border
-        ctx.strokeStyle = '#6366f1';
+        ctx.strokeStyle = '#3b82f6';
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 4]);
         ctx.stroke();
@@ -98,14 +98,14 @@ class CircleTool {
         const { centerX, centerY, radius } = selection;
 
         ctx.save();
-        ctx.fillStyle = isActive ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.12)';
+        ctx.fillStyle = isActive ? 'rgba(59, 130, 246, 0.06)' : 'rgba(59, 130, 246, 0.03)';
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = isActive ? '#818cf8' : '#6366f1';
-        ctx.lineWidth = isActive ? 3 : 2;
-        ctx.setLineDash(isActive ? [] : [8, 4]);
+        ctx.strokeStyle = isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = isActive ? 2 : 1.5;
+        ctx.setLineDash(isActive ? [6, 4] : [8, 4]);
         ctx.stroke();
         ctx.restore();
     }
@@ -181,6 +181,7 @@ class CircleTool {
      */
     createClipPath(ctx, selection) {
         const { centerX, centerY, radius } = selection;
+        ctx.moveTo(centerX + radius, centerY);
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
     }
 

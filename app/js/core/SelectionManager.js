@@ -48,7 +48,6 @@ class SelectionManager {
      */
     setTool(tool) {
         this.currentTool = tool;
-        this.activeSelectionIndex = -1;
     }
 
     /**
@@ -133,16 +132,14 @@ class SelectionManager {
      * @param {number} x - Start X
      * @param {number} y - Start Y
      */
-    startSelection(x, y) {
-        if (!this.currentTool) return;
-
-        // Check if clicking on resize handle of active selection
+    startSelection(x, y, allowCreate = true) {
+        // Check if clicking on resize handle of active selection (works even in Move mode when currentTool is null)
         if (this.activeSelectionIndex >= 0 && this.handles.length > 0) {
             const handleIndex = CanvasUtils.getHandleAtPosition(x, y, this.handles);
             if (handleIndex >= 0) {
                 this.isResizing = true;
                 this.resizeHandle = handleIndex;
-                return;
+                return 'resize';
             }
         }
 
@@ -159,14 +156,22 @@ class SelectionManager {
                     y: y - center.y
                 };
                 this.renderAllSelections();
-                return;
+                return 'drag';
             }
         }
 
-        // Start new selection
+        // Start new selection only when drawing is allowed and a selection tool is active
+        if (!allowCreate || !this.currentTool) {
+            this.activeSelectionIndex = -1;
+            this.handles = [];
+            this.renderAllSelections();
+            return null;
+        }
+
         this.isDrawing = true;
         this.activeSelectionIndex = -1;
         this.currentTool.startDraw(x, y);
+        return 'draw';
     }
 
     /**
@@ -447,7 +452,30 @@ class SelectionManager {
             }
         }
 
-        return 'crosshair';
+        return 'default';
+    }
+
+    getHandleCursor(x, y) {
+        if (this.activeSelectionIndex >= 0 && this.handles.length > 0) {
+            const handleIndex = CanvasUtils.getHandleAtPosition(x, y, this.handles);
+            if (handleIndex >= 0) {
+                const cursors = ['nwse-resize', 'nesw-resize', 'nesw-resize', 'nwse-resize',
+                    'ns-resize', 'ns-resize', 'ew-resize', 'ew-resize'];
+                return cursors[handleIndex];
+            }
+        }
+        return null;
+    }
+
+    hitTestSelection(x, y) {
+        for (let i = this.selections.length - 1; i >= 0; i--) {
+            const sel = this.selections[i];
+            const tool = this.tools ? this.tools[sel.type] : this.currentTool;
+            if (this.isPointInSelectionData(x, y, sel, tool)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

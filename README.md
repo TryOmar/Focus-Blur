@@ -1,84 +1,96 @@
-# Focus Blur
-
 <div align="center">
 
-![Focus Blur Logo](app/favicon.svg)
+<a href="https://focusblur.vercel.app/">
+  <img src="assets/cover.png" alt="Focus Blur: sharp subject, soft background" width="100%" />
+</a>
 
-**A free, browser-based image editor for selective background blurring.**
+<br />
 
-*Keep your subject sharp while blurring everything around it, right in your browser.*
+# Focus Blur
 
-[![Live App](https://img.shields.io/badge/Live-Demo-10B981?style=for-the-badge)](https://tryomar.github.io/Focus-Blur/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-Join%20Hub-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/54JrhCmmNs)
+*A free, private browser photo editor for selective background blur and censoring sensitive details.*
 
-[Live App](https://tryomar.github.io/Focus-Blur/) &middot; [Privacy Policy](https://tryomar.github.io/Focus-Blur/privacy.html) &middot; [Discord](https://discord.gg/54JrhCmmNs) &middot; [Support](https://buymeacoffee.com/tryomar)
+[![Live App](https://img.shields.io/badge/Live_App-focusblur.vercel.app-3B82F6?style=for-the-badge)](https://focusblur.vercel.app/)
+[![Privacy](https://img.shields.io/badge/Privacy-100%25_Local-10B981?style=for-the-badge)](https://focusblur.vercel.app/privacy.html)
+[![Discord](https://img.shields.io/badge/Discord-Join_Hub-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/54JrhCmmNs)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge)](LICENSE)
 
 </div>
 
-## Monorepo Layout
-
-```text
-focus-blur/
-├── app/                         # Zero-build HTML5 Canvas editor (deployed to GitHub Pages)
-├── website/                     # Legal and static web assets (privacy.html)
-├── marketing/                   # Screenshots and launch assets
-├── .github/workflows/           # CI syntax checks & GitHub Pages deployment
-├── .gitignore
-├── focus-blur.code-workspace    # Multi-root IDE workspace
-├── LICENSE                      # MIT License
-└── README.md
-```
+---
 
 ## Features
 
-- **Selection Tools:** Circle, Rectangle, and Free Draw selections to keep your subject crisp.
-- **Drawing & Overlays:** Brush tool and Text tool with adjustable size and color.
-- **Core Controls:** Move/Select tool, blur intensity slider (0-20px), real-time preview toggle, and zoom controls.
-- **Fast Input & Export:** Drag & drop upload, paste from clipboard (`Ctrl+V`), copy result (`Ctrl+C`), and direct download.
-- **Dark Interface:** Clean, responsive, zero-dependency vanilla JavaScript editor.
+- **Blur Background or Blur Inside (`I`):** Keep your subject crisp for a portrait look, or invert the blur to hide faces, emails, and license plates.
+- **3 Selection Tools:** Circle (`C`), Rectangle (`R`), and Freehand (`F`) with draggable move and resize handles.
+- **Draw & Label:** Brush (`B`) and inline Text (`T`) tools with custom size and color.
+- **Full-Resolution Export:** Copy straight to clipboard (`Ctrl+C`) or download as **PNG** or **JPG** (`Ctrl+S`).
+- **Fast Input:** Upload, drag and drop, paste from clipboard (`Ctrl+V`), or click **Try sample photo** to test it instantly. Supports **JPG, PNG, and WebP**.
+- **Undo & Redo:** Toolbar buttons plus `Ctrl+Z` / `Ctrl+Y` (`0–40px` blur slider).
+- **100% Private & Local:** Zero uploads, zero accounts, zero ads, and zero tracking. Everything runs in your browser with HTML5 Canvas.
+
+---
 
 ## Quick Start
 
-Open [`app/index.html`](app/index.html) directly in any modern browser, or run a local static server:
+Use it live at **[focusblur.vercel.app](https://focusblur.vercel.app/)**, or run it locally:
 
-```powershell
+```bash
 cd app
 npx serve .
 ```
+
+*(Zero build step, zero npm dependencies.)*
+
+---
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| `V` | Move / Select Tool |
-| `C` | Circle Selection |
-| `R` | Rectangle Selection |
-| `F` | Free Draw Selection |
-| `B` | Brush Tool |
-| `T` | Text Tool |
-| `P` | Toggle Preview |
-| `Ctrl+V` | Paste Image |
-| `Ctrl+C` | Copy to Clipboard |
-| `+` / `-` | Zoom In / Out |
+| `V` | Move / Select tool |
+| `C` | Circle selection |
+| `R` | Rectangle selection |
+| `F` | Freehand selection |
+| `B` | Brush tool |
+| `T` | Text tool |
+| `I` | Switch Blur BG / Blur Inside |
+| `P` | Toggle full-res preview |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
+| `Ctrl+V` / `Ctrl+C` | Paste / Copy image |
+| `Ctrl+S` | Save image |
+| `+` / `-` / `Ctrl+0` | Zoom in / out / Fit |
 
-## Free, Privacy & Local-First
+---
 
-- **100% Free & Ad-Free:** No accounts, no subscriptions, and no tracking scripts.
-- **Local-First Processing:** Every image stays inside your own browser using HTML5 Canvas. See [`website/privacy.html`](website/privacy.html).
+## Repository Structure
+
+| Path | Description |
+| :--- | :--- |
+| [`app/`](app) | Zero-build HTML5 Canvas editor (deployed on Vercel) |
+| [`website/`](website) | Static privacy policy & legal assets |
+| [`assets/`](assets) | Repository cover banner |
+| [`marketing/`](marketing) | Launch & screenshot assets |
+| [`.github/workflows/`](.github/workflows) | CI syntax checks & GitHub Pages workflow |
+
+---
 
 ## Contributing & Support
 
-- **Contributions:** Ideas and pull requests are welcome. Please reach out on [Discord](https://discord.gg/54JrhCmmNs) first to align on scope before opening large PRs.
-- **Support:** You can help keep Focus Blur free and actively maintained on [Buy Me a Coffee](https://buymeacoffee.com/tryomar). Supporters receive the `Supporter` Discord role and optional listing on the supporters wall (added manually after donating).
+- **Contributions:** Ideas and fixes are welcome. Reach out on [Discord](https://discord.gg/54JrhCmmNs) first to align before opening large pull requests.
+- **Support:** Tips help keep Focus Blur free and actively maintained on [Buy Me a Coffee](https://buymeacoffee.com/tryomar). Supporter wall badges and the `Supporter` Discord role are added manually after donating.
+
+---
 
 ## Links
 
-- **Live App:** https://tryomar.github.io/Focus-Blur/
-- **Privacy Policy:** https://tryomar.github.io/Focus-Blur/privacy.html
+- **Live App:** https://focusblur.vercel.app/
+- **Privacy Policy:** https://focusblur.vercel.app/privacy.html
 - **GitHub:** https://github.com/TryOmar/Focus-Blur
 - **Discord (AmeerJoy Hub):** https://discord.gg/54JrhCmmNs
 - **Support:** https://buymeacoffee.com/tryomar
+
+---
 
 ## License
 

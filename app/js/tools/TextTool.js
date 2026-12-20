@@ -116,16 +116,17 @@ class TextTool {
      * @returns {number} Index of text at point, or -1
      */
     getTextAtPoint(x, y, ctx) {
+        const pad = 8;
         for (let i = this.texts.length - 1; i >= 0; i--) {
             const text = this.texts[i];
             ctx.font = `${text.fontWeight} ${text.fontSize}px ${text.fontFamily}`;
-            const metrics = ctx.measureText(text.content);
+            const metrics = ctx.measureText(text.content || ' ');
 
-            const textWidth = metrics.width;
+            const textWidth = Math.max(metrics.width, 20);
             const textHeight = text.fontSize;
 
-            if (x >= text.x && x <= text.x + textWidth &&
-                y >= text.y - textHeight && y <= text.y) {
+            if (x >= text.x - pad && x <= text.x + textWidth + pad &&
+                y >= text.y - textHeight - pad && y <= text.y + pad) {
                 return i;
             }
         }
@@ -210,7 +211,7 @@ class TextTool {
             const textHeight = text.fontSize;
 
             ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = '#6366f1';
+            ctx.strokeStyle = '#3b82f6';
             ctx.lineWidth = 2;
             ctx.setLineDash([4, 4]);
             ctx.strokeRect(text.x - 4, text.y - textHeight - 4, textWidth + 8, textHeight + 8);

@@ -135,8 +135,8 @@ class FreeDrawTool {
             ctx.lineTo(this.points[i].x, this.points[i].y);
         }
 
-        ctx.strokeStyle = '#6366f1';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.stroke();
@@ -162,12 +162,12 @@ class FreeDrawTool {
         }
 
         ctx.closePath();
-        ctx.fillStyle = isActive ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.12)';
+        ctx.fillStyle = isActive ? 'rgba(59, 130, 246, 0.06)' : 'rgba(59, 130, 246, 0.03)';
         ctx.fill();
 
-        ctx.strokeStyle = isActive ? '#818cf8' : '#6366f1';
-        ctx.lineWidth = isActive ? 3 : 2;
-        ctx.setLineDash(isActive ? [] : [8, 4]);
+        ctx.strokeStyle = isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = isActive ? 2 : 1.5;
+        ctx.setLineDash(isActive ? [6, 4] : [8, 4]);
         ctx.stroke();
         ctx.restore();
     }

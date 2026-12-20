@@ -2,5 +2,5 @@
 
 Static marketing and legal pages for Focus Blur.
 
-- **Live App:** https://tryomar.github.io/Focus-Blur/ (deployed from `../app/` via GitHub Actions)
-- **Privacy Policy:** `privacy.html` (also copied into `../app/privacy.html` so it serves directly at `https://tryomar.github.io/Focus-Blur/privacy.html`)
+- **Live App:** https://focusblur.vercel.app/ (deployed from `../app/`)
+- **Privacy Policy:** `privacy.html` (synced with `../app/privacy.html`, served at https://focusblur.vercel.app/privacy.html)
